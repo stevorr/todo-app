@@ -1,0 +1,7 @@
+tables:
+  todos:
+    fields:
+      - name: title
+        type: string
+      - name: done
+        type: boolean

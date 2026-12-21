@@ -1,0 +1,175 @@
+// Todos live in the Stackboard table defined in stackboard.yaml.
+const todos = window.stackboard?.table("todos");
+
+const form = document.getElementById("add");
+const titleInput = document.getElementById("title");
+const list = document.getElementById("list");
+const empty = document.getElementById("empty");
+const count = document.getElementById("count");
+const clear = document.getElementById("clear");
+const statusLine = document.getElementById("status");
+const filterButtons = document.querySelectorAll("[data-filter]");
+const progressText = document.getElementById("progress-text");
+const progressFill = document.getElementById("progress-fill");
+
+let items = [];
+let filter = "all";
+let loaded = false;
+
+document.getElementById("date").textContent = new Date().toLocaleDateString(
+  undefined,
+  { weekday: "long", month: "long", day: "numeric" },
+);
+
+function showError(error) {
+  statusLine.textContent = error?.message ?? String(error);
+  statusLine.hidden = false;
+}
+
+function clearError() {
+  statusLine.hidden = true;
+}
+
+function shown() {
+  if (filter === "open") return items.filter((item) => !item.done);
+  if (filter === "done") return items.filter((item) => item.done);
+  return items;
+}
+
+function emptyText() {
+  if (!loaded) return "Loading…";
+  if (items.length === 0) return "Nothing to do yet.";
+  if (filter === "open") return "All done.";
+  if (filter === "done") return "Nothing done yet.";
+  return "";
+}
+
+function render() {
+  const visible = shown();
+
+  list.replaceChildren(
+    ...visible.map((item) => {
+      const row = document.createElement("li");
+      const label = document.createElement("label");
+      const check = document.createElement("input");
+      const text = document.createElement("span");
+      const remove = document.createElement("button");
+
+      row.classList.toggle("done", !!item.done);
+      check.type = "checkbox";
+      check.checked = !!item.done;
+      check.addEventListener("change", () => toggle(item, check.checked));
+      text.className = "todo-title";
+      text.textContent = item.title;
+      remove.type = "button";
+      remove.className = "remove";
+      remove.setAttribute("aria-label", `Delete ${item.title}`);
+      remove.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      remove.addEventListener("click", () => removeItem(item));
+
+      label.append(check, text);
+      row.append(label, remove);
+      return row;
+    }),
+  );
+
+  empty.textContent = emptyText();
+  empty.hidden = visible.length > 0;
+
+  const open = items.filter((item) => !item.done).length;
+  const finished = items.length - open;
+
+  count.textContent = `${open} open`;
+  clear.disabled = finished === 0;
+  progressText.textContent = items.length
+    ? `${finished} of ${items.length} done`
+    : "";
+  progressFill.style.width = items.length
+    ? `${(100 * finished) / items.length}%`
+    : "0%";
+
+  for (const button of filterButtons) {
+    button.setAttribute("aria-selected", String(button.dataset.filter === filter));
+  }
+}
+
+async function load() {
+  try {
+    items = await todos.rows({ sort: "sbd_created_at" });
+    clearError();
+  } catch (error) {
+    showError(error);
+  }
+  loaded = true;
+  render();
+}
+
+async function toggle(item, done) {
+  try {
+    const saved = await todos.update(item.sbd_id, { done });
+
+    items = items.map((each) => (each.sbd_id === saved.sbd_id ? saved : each));
+    clearError();
+  } catch (error) {
+    showError(error);
+  }
+  render();
+}
+
+async function removeItem(item) {
+  try {
+    await todos.delete(item.sbd_id);
+    items = items.filter((each) => each.sbd_id !== item.sbd_id);
+    clearError();
+  } catch (error) {
+    showError(error);
+  }
+  render();
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const title = titleInput.value.trim();
+
+  if (!title) return;
+
+  try {
+    items.push(await todos.insert({ title, done: false }));
+    titleInput.value = "";
+    clearError();
+  } catch (error) {
+    showError(error);
+  }
+  render();
+});
+
+clear.addEventListener("click", async () => {
+  const finished = items.filter((item) => item.done);
+
+  try {
+    await Promise.all(finished.map((item) => todos.delete(item.sbd_id)));
+    clearError();
+  } catch (error) {
+    showError(error);
+  }
+  await load();
+});
+
+for (const button of filterButtons) {
+  button.addEventListener("click", () => {
+    filter = button.dataset.filter;
+    render();
+  });
+}
+
+if (todos) {
+  load();
+} else {
+  loaded = true;
+  form.querySelector("button").disabled = true;
+  titleInput.disabled = true;
+  showError("Open this app in Stackboard to load its todos.");
+  render();
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Todos</title>
+    <meta name="description" content="A shared todo list." />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="todo">
+      <header class="todo-header">
+        <div class="todo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        </div>
+        <div class="todo-heading">
+          <h1>Todos</h1>
+          <p id="date" class="todo-date"></p>
+        </div>
+        <div class="todo-progress" aria-live="polite">
+          <span id="progress-text"></span>
+          <span class="todo-progress-bar" aria-hidden="true">
+            <span id="progress-fill"></span>
+          </span>
+        </div>
+      </header>
+
+      <section class="todo-card">
+        <form id="add" class="todo-add" autocomplete="off">
+          <input
+            id="title"
+            name="title"
+            type="text"
+            placeholder="Add a todo"
+            aria-label="New todo"
+            maxlength="200"
+            required
+          />
+          <button type="submit" class="primary">Add</button>
+        </form>
+
+        <p id="status" class="todo-status" role="status" hidden></p>
+
+        <div class="todo-filters" role="tablist" aria-label="Show">
+          <button type="button" role="tab" data-filter="all" aria-selected="true">
+            All
+          </button>
+          <button type="button" role="tab" data-filter="open" aria-selected="false">
+            Open
+          </button>
+          <button type="button" role="tab" data-filter="done" aria-selected="false">
+            Done
+          </button>
+        </div>
+
+        <ul id="list" class="todo-list" aria-label="Todos"></ul>
+        <p id="empty" class="todo-empty">Loading…</p>
+
+        <footer class="todo-footer">
+          <span id="count"></span>
+          <button id="clear" type="button" class="quiet" disabled>
+            Clear done
+          </button>
+        </footer>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
