@@ -4,7 +4,8 @@ A shared todo list for Stackboard. Plain HTML, CSS and JavaScript, with no
 build step.
 
 Todos are stored in the `todos` table defined in
-[`stackboard.yaml`](stackboard.yaml). Every user of the app sees the same list.
+[`stackboard.yaml`](stackboard.yaml). Every user of the app sees the same list, and changes from other users or
+the Tables page show up live.
 
 ## Running it in Stackboard
 

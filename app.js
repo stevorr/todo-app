@@ -94,6 +94,19 @@ function render() {
   }
 }
 
+// The change event for our own write can arrive before its answer.
+function upsert(row) {
+  if (items.some((each) => each.sbd_id === row.sbd_id)) {
+    items = items.map((each) =>
+      each.sbd_id === row.sbd_id && row.sbd_version >= each.sbd_version
+        ? row
+        : each,
+    );
+  } else {
+    items.push(row);
+  }
+}
+
 async function load() {
   try {
     items = await todos.rows({ sort: "sbd_created_at" });
@@ -107,9 +120,7 @@ async function load() {
 
 async function toggle(item, done) {
   try {
-    const saved = await todos.update(item.sbd_id, { done });
-
-    items = items.map((each) => (each.sbd_id === saved.sbd_id ? saved : each));
+    upsert(await todos.update(item.sbd_id, { done }));
     clearError();
   } catch (error) {
     showError(error);
@@ -136,7 +147,7 @@ form.addEventListener("submit", async (event) => {
   if (!title) return;
 
   try {
-    items.push(await todos.insert({ title, done: false }));
+    upsert(await todos.insert({ title, done: false }));
     titleInput.value = "";
     clearError();
   } catch (error) {
@@ -157,6 +168,22 @@ clear.addEventListener("click", async () => {
   await load();
 });
 
+// Changes from other users and the Tables page.
+function applyChange(change) {
+  if (change.type === "reset") {
+    load();
+    return;
+  }
+
+  if (change.type === "delete") {
+    items = items.filter((each) => each.sbd_id !== change.id);
+  } else {
+    upsert(change.row);
+  }
+
+  render();
+}
+
 for (const button of filterButtons) {
   button.addEventListener("click", () => {
     filter = button.dataset.filter;
@@ -166,6 +193,7 @@ for (const button of filterButtons) {
 
 if (todos) {
   load();
+  todos.subscribe(applyChange);
 } else {
   loaded = true;
   form.querySelector("button").disabled = true;
