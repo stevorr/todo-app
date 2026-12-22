@@ -1,4 +1,4 @@
-// Todos live in the Stackboard table defined in stackboard.yaml.
+// Todos live in a Stackboard table, made on first run.
 const todos = window.stackboard?.table("todos");
 
 const form = document.getElementById("add");
@@ -191,9 +191,19 @@ for (const button of filterButtons) {
   });
 }
 
-if (todos) {
-  load();
+async function start() {
+  try {
+    // Makes the table, and any field it's missing; safe to repeat.
+    await todos.create({ title: "text", done: "boolean" });
+  } catch {
+    // A public link can't create it; load() shows any real problem.
+  }
+  await load();
   todos.subscribe(applyChange);
+}
+
+if (todos) {
+  start();
 } else {
   loaded = true;
   form.querySelector("button").disabled = true;
