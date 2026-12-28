@@ -1,5 +1,5 @@
-// Todos live in a Stackboard table, made on first run.
-const todos = window.stackboard?.table("todos");
+// The app's own Stackboard table; start() gets it, making it on first run.
+let todos;
 
 const form = document.getElementById("add");
 const titleInput = document.getElementById("title");
@@ -144,7 +144,8 @@ form.addEventListener("submit", async (event) => {
 
   const title = titleInput.value.trim();
 
-  if (!title) return;
+  // No table until start() has it.
+  if (!title || !todos) return;
 
   try {
     upsert(await todos.insert({ title, done: false }));
@@ -191,23 +192,30 @@ for (const button of filterButtons) {
   });
 }
 
+function unavailable(message) {
+  loaded = true;
+  form.querySelector("button").disabled = true;
+  titleInput.disabled = true;
+  showError(message);
+  render();
+}
+
 async function start() {
   try {
-    // Makes the table, and any field it's missing; safe to repeat.
-    await todos.create({ title: "text", done: "boolean" });
-  } catch {
-    // A public link can't create it; load() shows any real problem.
+    todos = await window.stackboard.create("todos", {
+      title: "text",
+      done: "boolean",
+    });
+  } catch (error) {
+    unavailable(error);
+    return;
   }
   await load();
   todos.subscribe(applyChange);
 }
 
-if (todos) {
+if (window.stackboard) {
   start();
 } else {
-  loaded = true;
-  form.querySelector("button").disabled = true;
-  titleInput.disabled = true;
-  showError("Open this app in Stackboard to load its todos.");
-  render();
+  unavailable("Open this app in Stackboard to load its todos.");
 }
