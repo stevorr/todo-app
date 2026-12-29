@@ -10,11 +10,14 @@ const count = document.getElementById("count");
 const clear = document.getElementById("clear");
 const statusLine = document.getElementById("status");
 const filterButtons = document.querySelectorAll("[data-filter]");
+const dueFilterButton = document.getElementById("due-filter");
 const progressText = document.getElementById("progress-text");
 const progressFill = document.getElementById("progress-fill");
 
 let items = [];
 let filter = "all";
+// A key of dueFilters, or a day.
+let dueFilter = "any";
 let loaded = false;
 // The new todo's due date, or "" for none.
 let newDue = "";
@@ -33,15 +36,37 @@ function clearError() {
   statusLine.hidden = true;
 }
 
+// By name, which todos are shown: given a due day ("" for none) and the todo.
+const dueFilters = {
+  any: { name: "Any due date", test: () => true },
+  overdue: {
+    name: "Overdue",
+    test: (day, item) => !!day && !item.done && day < datePicker.today(),
+  },
+  today: { name: "Today", test: (day) => day === datePicker.today() },
+  week: {
+    name: "Next 7 days",
+    test: (day) =>
+      day >= datePicker.today() &&
+      day <= datePicker.addDays(datePicker.today(), 6),
+  },
+  none: { name: "No due date", test: (day) => !day },
+};
+
 function shown() {
-  if (filter === "open") return items.filter((item) => !item.done);
-  if (filter === "done") return items.filter((item) => item.done);
-  return items;
+  const due = dueFilters[dueFilter]?.test ?? ((day) => day === dueFilter);
+
+  return items.filter(
+    (item) =>
+      (filter === "all" || !!item.done === (filter === "done")) &&
+      due(dayOf(item.due), item),
+  );
 }
 
 function emptyText() {
   if (!loaded) return "Loading…";
   if (items.length === 0) return "Nothing to do yet.";
+  if (dueFilter !== "any") return "No todos match.";
   if (filter === "open") return "All done.";
   if (filter === "done") return "Nothing done yet.";
   return "";
@@ -127,7 +152,7 @@ function render() {
       drawDue(due, day, `Due date of ${item.title}`);
       due.setAttribute(
         "aria-expanded",
-        String(datePicker.isOpen(item.sbd_row_id)),
+        String(popover.isOpen(item.sbd_row_id)),
       );
       due.addEventListener("click", () => pickDue(item, day));
       remove.type = "button";
@@ -296,6 +321,89 @@ for (const button of filterButtons) {
   });
 }
 
+function drawDueFilter() {
+  const name = dueFilters[dueFilter]?.name ?? dueText(dueFilter);
+
+  dueFilterButton.innerHTML =
+    '<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  dueFilterButton.firstChild.textContent = name;
+  dueFilterButton.classList.toggle("set", dueFilter !== "any");
+  dueFilterButton.setAttribute("aria-haspopup", "menu");
+  dueFilterButton.setAttribute("aria-label", `Filter by due date: ${name}`);
+}
+
+function filterByDue(next) {
+  dueFilter = next;
+  drawDueFilter();
+  render();
+}
+
+function pickFilterDay() {
+  datePicker.toggle({
+    key: "filter-day",
+    anchor: () => dueFilterButton,
+    label: "Show todos due on",
+    value: dueFilters[dueFilter] ? "" : dueFilter,
+    onpick: (day) => filterByDue(day || "any"),
+  });
+}
+
+function fillDueMenu(panel, dismiss) {
+  const choices = [
+    ...Object.entries(dueFilters).map(([key, { name }]) => ({
+      name,
+      checked: key === dueFilter,
+      run: () => filterByDue(key),
+    })),
+    {
+      name: "Pick a date…",
+      checked: !dueFilters[dueFilter],
+      run: pickFilterDay,
+    },
+  ];
+
+  for (const { name, checked, run } of choices) {
+    const choice = document.createElement("button");
+
+    choice.type = "button";
+    choice.textContent = name;
+    choice.setAttribute("role", "menuitemradio");
+    choice.setAttribute("aria-checked", String(checked));
+    choice.tabIndex = checked ? 0 : -1;
+    choice.addEventListener("click", () => {
+      dismiss(true);
+      run();
+    });
+    panel.append(choice);
+  }
+
+  panel.addEventListener("keydown", (event) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+
+    if (!step) return;
+    event.preventDefault();
+
+    const all = [...panel.children];
+    const at = all.indexOf(document.activeElement);
+
+    all[(at + step + all.length) % all.length].focus();
+  });
+}
+
+dueFilterButton.addEventListener("click", () => {
+  // Its calendar, when that's what is open, closes.
+  if (popover.isOpen("filter-day")) return pickFilterDay();
+
+  popover.toggle({
+    key: "filter",
+    anchor: () => dueFilterButton,
+    className: "menu",
+    role: "menu",
+    label: "Filter by due date",
+    fill: fillDueMenu,
+  });
+});
+
 function unavailable(message) {
   loaded = true;
   for (const button of form.querySelectorAll("button")) button.disabled = true;
@@ -320,6 +428,7 @@ async function start() {
 }
 
 drawNewDue();
+drawDueFilter();
 
 if (window.stackboard) {
   start();

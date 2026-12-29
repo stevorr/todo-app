@@ -51,60 +51,25 @@ const datePicker = (() => {
     return element;
   }
 
-  let close = null;
-
-  // `key` tells one button's calendar from another's: pressing the same
-  // button again closes it. `anchor()` finds the button, which may be redrawn.
   function toggle({ key, anchor, label, value, onpick }) {
-    const wasOpen = close?.key === key;
+    popover.toggle({
+      key,
+      anchor,
+      className: "calendar",
+      role: "dialog",
+      label,
+      fill: (panel, dismiss) => fill(panel, dismiss, value, onpick),
+    });
+  }
 
-    close?.();
-    if (wasOpen) return;
-
+  function fill(panel, dismiss, value, onpick) {
     const now = today();
     const weekStart = firstWeekday();
-    const panel = document.createElement("div");
     let current = value || now;
-
-    panel.className = "calendar";
-    panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", label);
-
-    function dismiss(refocus) {
-      close = null;
-      panel.remove();
-      document.removeEventListener("pointerdown", pressed, true);
-      window.removeEventListener("resize", place);
-      anchor()?.setAttribute("aria-expanded", "false");
-      if (refocus) anchor()?.focus();
-    }
 
     function pick(day) {
       dismiss(true);
       if (day !== value) onpick(day);
-    }
-
-    function pressed(event) {
-      if (panel.contains(event.target) || anchor()?.contains(event.target)) return;
-
-      dismiss(false);
-    }
-
-    // Under the button, or over it when there's no room, and on the page.
-    function place() {
-      const box = anchor()?.getBoundingClientRect();
-
-      if (!box) return;
-
-      const { offsetWidth: width, offsetHeight: height } = panel;
-      const page = document.documentElement.clientWidth;
-      const under = box.bottom + 6;
-      const over = box.top - 6 - height;
-      const top = under + height > window.innerHeight && over > 0 ? over : under;
-      const left = Math.max(8, Math.min(box.right - width, page - width - 8));
-
-      panel.style.top = `${Math.round(top + window.scrollY)}px`;
-      panel.style.left = `${Math.round(left + window.scrollX)}px`;
     }
 
     function move(day, focus = true) {
@@ -188,22 +153,8 @@ const datePicker = (() => {
       panel.replaceChildren(head, grid, foot);
     }
 
-    panel.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") dismiss(true);
-    });
-
-    document.body.append(panel);
     draw();
-    place();
-    move(current);
-    document.addEventListener("pointerdown", pressed, true);
-    window.addEventListener("resize", place);
-    anchor()?.setAttribute("aria-expanded", "true");
-    close = () => dismiss(false);
-    close.key = key;
   }
 
-  const isOpen = (key) => close?.key === key;
-
-  return { toggle, isOpen, today, addDays, written };
+  return { toggle, today, addDays, written };
 })();

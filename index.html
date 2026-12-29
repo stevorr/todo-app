@@ -42,16 +42,19 @@
 
         <p id="status" class="todo-status" role="status" hidden></p>
 
-        <div class="todo-filters" role="tablist" aria-label="Show">
-          <button type="button" role="tab" data-filter="all" aria-selected="true">
-            All
-          </button>
-          <button type="button" role="tab" data-filter="open" aria-selected="false">
-            Open
-          </button>
-          <button type="button" role="tab" data-filter="done" aria-selected="false">
-            Done
-          </button>
+        <div class="todo-filter-bar">
+          <div class="todo-filters" role="tablist" aria-label="Show">
+            <button type="button" role="tab" data-filter="all" aria-selected="true">
+              All
+            </button>
+            <button type="button" role="tab" data-filter="open" aria-selected="false">
+              Open
+            </button>
+            <button type="button" role="tab" data-filter="done" aria-selected="false">
+              Done
+            </button>
+          </div>
+          <button id="due-filter" type="button" class="due-filter"></button>
         </div>
 
         <ul id="list" class="todo-list" aria-label="Todos"></ul>
@@ -66,6 +69,7 @@
       </section>
     </main>
 
+    <script src="popover.js"></script>
     <script src="date-picker.js"></script>
     <script src="app.js"></script>
   </body>

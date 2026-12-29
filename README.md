@@ -6,7 +6,7 @@ build step.
 Todos are stored in a Stackboard table that the app makes on first run. Every
 user with access to the table sees the same list, and changes from other users
 or the Tables page show up live. A todo can have a due date, picked from a
-calendar.
+calendar, and the list can be filtered by it.
 
 ## Running it in Stackboard
 
