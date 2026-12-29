@@ -96,9 +96,9 @@ function render() {
 
 // The change event for our own write can arrive before its answer.
 function upsert(row) {
-  if (items.some((each) => each.sbd_id === row.sbd_id)) {
+  if (items.some((each) => each.sbd_row_id === row.sbd_row_id)) {
     items = items.map((each) =>
-      each.sbd_id === row.sbd_id && row.sbd_version >= each.sbd_version
+      each.sbd_row_id === row.sbd_row_id && row.sbd_version >= each.sbd_version
         ? row
         : each,
     );
@@ -120,7 +120,7 @@ async function load() {
 
 async function toggle(item, done) {
   try {
-    upsert(await todos.update(item.sbd_id, { done }));
+    upsert(await todos.update(item.sbd_row_id, { done }));
     clearError();
   } catch (error) {
     showError(error);
@@ -130,8 +130,8 @@ async function toggle(item, done) {
 
 async function removeItem(item) {
   try {
-    await todos.delete(item.sbd_id);
-    items = items.filter((each) => each.sbd_id !== item.sbd_id);
+    await todos.delete(item.sbd_row_id);
+    items = items.filter((each) => each.sbd_row_id !== item.sbd_row_id);
     clearError();
   } catch (error) {
     showError(error);
@@ -161,7 +161,7 @@ clear.addEventListener("click", async () => {
   const finished = items.filter((item) => item.done);
 
   try {
-    await Promise.all(finished.map((item) => todos.delete(item.sbd_id)));
+    await Promise.all(finished.map((item) => todos.delete(item.sbd_row_id)));
     clearError();
   } catch (error) {
     showError(error);
@@ -177,7 +177,7 @@ function applyChange(change) {
   }
 
   if (change.type === "delete") {
-    items = items.filter((each) => each.sbd_id !== change.id);
+    items = items.filter((each) => each.sbd_row_id !== change.id);
   } else {
     upsert(change.row);
   }
