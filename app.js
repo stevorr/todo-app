@@ -3,6 +3,7 @@ let todos;
 
 const form = document.getElementById("add");
 const titleInput = document.getElementById("title");
+const dueButton = document.getElementById("due");
 const list = document.getElementById("list");
 const empty = document.getElementById("empty");
 const count = document.getElementById("count");
@@ -15,6 +16,8 @@ const progressFill = document.getElementById("progress-fill");
 let items = [];
 let filter = "all";
 let loaded = false;
+// The new todo's due date, or "" for none.
+let newDue = "";
 
 document.getElementById("date").textContent = new Date().toLocaleDateString(
   undefined,
@@ -44,6 +47,57 @@ function emptyText() {
   return "";
 }
 
+// A stored date's day. One given a time on the Tables page is that day here.
+function dayOf(value) {
+  if (!value || /^\d{4}-\d{2}-\d{2}$/.test(value)) return value ?? "";
+
+  const date = new Date(value);
+  const pad = (number) => String(number).padStart(2, "0");
+
+  return Number.isNaN(date.getTime())
+    ? ""
+    : `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function dueText(day) {
+  const today = datePicker.today();
+
+  if (day === today) return "Today";
+  if (day === datePicker.addDays(today, 1)) return "Tomorrow";
+  if (day === datePicker.addDays(today, -1)) return "Yesterday";
+
+  return datePicker.written(day, {
+    month: "short",
+    day: "numeric",
+    year: day.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
+  });
+}
+
+// Shows a due date on its button, or only a calendar when there's none.
+function drawDue(button, day, title) {
+  const text = document.createElement("span");
+
+  button.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M16 3v4M4 10h16M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>';
+  button.classList.toggle("set", !!day);
+  button.setAttribute("aria-haspopup", "dialog");
+  button.setAttribute(
+    "aria-label",
+    day ? `${title}: ${dueText(day)}` : `${title}: none`,
+  );
+  button.title = day
+    ? datePicker.written(day, { dateStyle: "full" })
+    : "Due date";
+  if (day) {
+    text.textContent = dueText(day);
+    button.append(text);
+  }
+}
+
+function drawNewDue() {
+  drawDue(dueButton, newDue, "Due date");
+}
+
 function render() {
   const visible = shown();
 
@@ -53,7 +107,9 @@ function render() {
       const label = document.createElement("label");
       const check = document.createElement("input");
       const text = document.createElement("span");
+      const due = document.createElement("button");
       const remove = document.createElement("button");
+      const day = dayOf(item.due);
 
       row.classList.toggle("done", !!item.done);
       check.type = "checkbox";
@@ -61,6 +117,19 @@ function render() {
       check.addEventListener("change", () => toggle(item, check.checked));
       text.className = "todo-title";
       text.textContent = item.title;
+      due.type = "button";
+      due.className = "due";
+      due.dataset.id = item.sbd_row_id;
+      due.classList.toggle(
+        "late",
+        !!day && !item.done && day < datePicker.today(),
+      );
+      drawDue(due, day, `Due date of ${item.title}`);
+      due.setAttribute(
+        "aria-expanded",
+        String(datePicker.isOpen(item.sbd_row_id)),
+      );
+      due.addEventListener("click", () => pickDue(item, day));
       remove.type = "button";
       remove.className = "remove";
       remove.setAttribute("aria-label", `Delete ${item.title}`);
@@ -69,7 +138,7 @@ function render() {
       remove.addEventListener("click", () => removeItem(item));
 
       label.append(check, text);
-      row.append(label, remove);
+      row.append(label, due, remove);
       return row;
     }),
   );
@@ -118,14 +187,33 @@ async function load() {
   render();
 }
 
-async function toggle(item, done) {
+async function change(item, values) {
   try {
-    upsert(await todos.update(item.sbd_row_id, { done }));
+    upsert(await todos.update(item.sbd_row_id, values));
     clearError();
   } catch (error) {
     showError(error);
   }
   render();
+}
+
+const toggle = (item, done) => change(item, { done });
+
+function pickDue(item, day) {
+  const id = item.sbd_row_id;
+  // Found again each time: a change from another user redraws the list.
+  const anchor = () => list.querySelector(`.due[data-id="${id}"]`);
+
+  datePicker.toggle({
+    key: id,
+    anchor,
+    label: `Due date of ${item.title}`,
+    value: day,
+    onpick: async (picked) => {
+      await change(item, { due: picked || null });
+      anchor()?.focus();
+    },
+  });
 }
 
 async function removeItem(item) {
@@ -139,6 +227,20 @@ async function removeItem(item) {
   render();
 }
 
+dueButton.addEventListener("click", () =>
+  datePicker.toggle({
+    key: "new",
+    anchor: () => dueButton,
+    label: "Due date",
+    value: newDue,
+    onpick: (picked) => {
+      newDue = picked;
+      drawNewDue();
+      titleInput.focus();
+    },
+  }),
+);
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
@@ -148,8 +250,10 @@ form.addEventListener("submit", async (event) => {
   if (!title || !todos) return;
 
   try {
-    upsert(await todos.insert({ title, done: false }));
+    upsert(await todos.insert({ title, done: false, due: newDue || null }));
     titleInput.value = "";
+    newDue = "";
+    drawNewDue();
     clearError();
   } catch (error) {
     showError(error);
@@ -194,7 +298,7 @@ for (const button of filterButtons) {
 
 function unavailable(message) {
   loaded = true;
-  form.querySelector("button").disabled = true;
+  for (const button of form.querySelectorAll("button")) button.disabled = true;
   titleInput.disabled = true;
   showError(message);
   render();
@@ -205,6 +309,7 @@ async function start() {
     todos = await window.stackboard.create("todos", {
       title: "text",
       done: "boolean",
+      due: "date",
     });
   } catch (error) {
     unavailable(error);
@@ -213,6 +318,8 @@ async function start() {
   await load();
   todos.subscribe(applyChange);
 }
+
+drawNewDue();
 
 if (window.stackboard) {
   start();

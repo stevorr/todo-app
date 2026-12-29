@@ -412,6 +412,184 @@ button:disabled {
   display: none;
 }
 
+/* Due dates */
+
+.due {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  transition:
+    opacity 0.12s,
+    color 0.12s,
+    background 0.12s;
+}
+
+.due svg,
+.calendar-arrow svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.due:not(:disabled):hover,
+.due[aria-expanded="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.due.late {
+  color: var(--danger);
+}
+
+.due.late:hover,
+.due.late[aria-expanded="true"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.due:disabled {
+  opacity: 0.45;
+}
+
+.todo-add .due {
+  min-width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.todo-add .due.set {
+  color: var(--accent);
+}
+
+.todo-list .due:not(.set) {
+  opacity: 0;
+}
+
+.todo-list li:hover .due,
+.todo-list .due:focus-visible,
+.todo-list .due[aria-expanded="true"] {
+  opacity: 1;
+}
+
+.todo-list li.done .due.set {
+  color: var(--faint);
+}
+
+@media (hover: none) {
+  .todo-list .due:not(.set) {
+    opacity: 1;
+  }
+}
+
+.calendar {
+  position: absolute;
+  z-index: 10;
+  width: 17rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  user-select: none;
+}
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+
+.calendar-head strong {
+  flex: 1;
+  padding-left: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.calendar-arrow {
+  display: grid;
+  place-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+}
+
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.calendar-days span {
+  height: 1.75rem;
+  color: var(--faint);
+  font-size: 0.75rem;
+  line-height: 1.75rem;
+  text-align: center;
+}
+
+.calendar-day {
+  height: 2.125rem;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-arrow:hover,
+.calendar-day:hover {
+  background: var(--hover);
+}
+
+.calendar-day.outside {
+  color: var(--faint);
+}
+
+.calendar-day.today {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.calendar-day[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.calendar-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+.calendar-foot .quiet:not(:disabled):hover {
+  color: var(--accent);
+}
+
 /* Footer */
 
 .todo-footer {
