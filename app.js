@@ -192,7 +192,8 @@ function render() {
 function upsert(row) {
   if (items.some((each) => each.sbd_row_id === row.sbd_row_id)) {
     items = items.map((each) =>
-      each.sbd_row_id === row.sbd_row_id && row.sbd_version >= each.sbd_version
+      each.sbd_row_id === row.sbd_row_id &&
+      row.sbd_updated_at >= each.sbd_updated_at
         ? row
         : each,
     );
